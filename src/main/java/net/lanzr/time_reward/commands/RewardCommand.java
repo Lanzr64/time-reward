@@ -51,7 +51,7 @@ public class RewardCommand {
                 .executes(ctx -> RewardCommand.cb_rewardSetDone(((CommandSourceStack)ctx.getSource()).getServer(), true))
                 .then(Commands.argument("enabled", BoolArgumentType.bool())
                     .executes(ctx -> RewardCommand.cb_rewardSetDone(((CommandSourceStack)ctx.getSource()).getServer(),
-                        BoolArgumentType.getBool(ctx, "enabled")))))).then(Commands.literal((String)"preset").executes(ctx -> RewardCommand.cb_presetReward(((CommandSourceStack)ctx.getSource()).getPlayer())))).then(Commands.literal((String)"clean").executes(ctx -> RewardCommand.cb_cleanReward(((CommandSourceStack)ctx.getSource()).getPlayer())))).then(Commands.literal((String)"addRecord").then(Commands.argument((String)"target", (ArgumentType)StringArgumentType.string()).then(Commands.argument((String)"year", (ArgumentType)IntegerArgumentType.integer()).then(Commands.argument((String)"month", (ArgumentType)IntegerArgumentType.integer()).then(Commands.argument((String)"day", (ArgumentType)IntegerArgumentType.integer()).executes(ctx -> RewardCommand.cb_addRecord((CommandSourceStack)ctx.getSource(), StringArgumentType.getString((CommandContext)ctx, (String)"target"), IntegerArgumentType.getInteger((CommandContext)ctx, (String)"year"), IntegerArgumentType.getInteger((CommandContext)ctx, (String)"month"), IntegerArgumentType.getInteger((CommandContext)ctx, (String)"day"))))))));
+                        BoolArgumentType.getBool(ctx, "enabled")))))).then(Commands.literal((String)"preset").executes(ctx -> RewardCommand.cb_presetReward((CommandSourceStack)ctx.getSource())))).then(Commands.literal((String)"clean").executes(ctx -> RewardCommand.cb_cleanReward(((CommandSourceStack)ctx.getSource()).getPlayer())))).then(Commands.literal((String)"addRecord").then(Commands.argument((String)"target", (ArgumentType)StringArgumentType.string()).then(Commands.argument((String)"year", (ArgumentType)IntegerArgumentType.integer()).then(Commands.argument((String)"month", (ArgumentType)IntegerArgumentType.integer()).then(Commands.argument((String)"day", (ArgumentType)IntegerArgumentType.integer()).executes(ctx -> RewardCommand.cb_addRecord((CommandSourceStack)ctx.getSource(), StringArgumentType.getString((CommandContext)ctx, (String)"target"), IntegerArgumentType.getInteger((CommandContext)ctx, (String)"year"), IntegerArgumentType.getInteger((CommandContext)ctx, (String)"month"), IntegerArgumentType.getInteger((CommandContext)ctx, (String)"day"))))))));
         literalArgumentBuilder_sub_admin.then(Commands.literal("reset")
                 .then(Commands.argument("target", EntityArgument.player())
                         .executes(ctx -> RewardCommand.cb_resetReward((CommandSourceStack) ctx.getSource(),
@@ -159,10 +159,14 @@ public class RewardCommand {
         return 0;
     }
 
-    private static int cb_presetReward(ServerPlayer player) {
-        RewardBoxTools.presetReward(player.serverLevel());
-        LZCommonForgeApi.sendSystemMessage(player, "\u5956\u52b1\u5e93\u5b58\u5df2\u586b\u5145\u9884\u8bbe\u7269\u54c1\uff01", LZCommonForgeApi.MsgTypes.OTHER.getmFmt());
-        return 0;
+    private static int cb_presetReward(CommandSourceStack source) {
+        int slotCount = RewardBoxTools.presetReward();
+        if (slotCount == 0) {
+            source.sendFailure(Component.literal("没有可用于生成奖励的物品。"));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.literal("已随机生成 " + slotCount + " 格奖励。"), false);
+        return slotCount;
     }
 
     private static int cb_cleanReward(ServerPlayer player) {
