@@ -8,19 +8,25 @@
 
 字节码无法恢复原作者的注释和局部变量名。部分复杂点击处理仍保留反编译器生成的控制流标签，但已通过 Java 编译。
 
-## 已恢复的功能
+## 当前功能
 
-- `B` 键打开客户端奖励背包；12 列滚动界面、搜索、排序和窗口缩放。
-- 原版客户端可用的 6 行箱子分页菜单，以及管理员奖励模板编辑。
-- 玩家独立奖励库存、随等级扩容、世界存档内的数据文件。
-- `/tyj-reward get`、`admin set`、`admin enable [true|false]`、`admin preset`、`admin clean`、`admin addRecord`，以及补回的 `admin reset <target>` 和新增的 `admin view <playerId>`。
-- 30 天一级、每级 10 格、奖励模板最多 360 格。
+- 原版箱子界面用于抽奖和管理员奖励模板编辑。
+- `/tyj-reward rednote`、`admin set`、`admin enable [true|false]`、`admin preset`、`admin clean`、`admin addRecord`、`admin reset <target>` 和 `admin view <playerId>`。
+- 评论记录每满 30 天提升一级。奖励模板有 900 格，编辑界面每页 45 格，共 20 页。旧存档的物品保留在原槽位，新槽位初始为空。
 
-`admin reset <target>` 在提供的 JAR 中已经缺失。补回时沿用旧 1.20 分支的管理员权限和在线玩家参数，并同时清除该玩家的独立奖励存档；否则只重置旧玩家标签不会影响新版领取逻辑。
+`admin reset <target>` 清除指定在线玩家的旧版奖励存档、领取标记和已用抽奖次数。玩家可按当前评论等级重新抽奖。
 
-`admin view <playerId>` 可使用在线玩家名、服务器缓存的玩家名或 UUID 查看已有奖励存档，打开只读分页菜单；没有存档时会提示管理员。`admin enable true` 开启奖励领取，`admin enable false` 关闭并关闭当前奖励菜单；不带参数的 `admin enable` 保留为开启别名。
+`admin view <playerId>` 可使用在线玩家名、服务器缓存的玩家名或 UUID 打开旧版奖励存档的只读分页菜单。没有存档时会提示管理员。
+
+`/tyj-reward admin preset` 从当前启用的注册物品中随机填满 900 格奖励模板，排除空气。每格数量为该物品最大堆叠量的四分之一，向下取整且至少为 1。执行命令会覆盖当前模板。
+
+`/tyj-reward admin enable [true|false]` 控制能否发起 `rednote` 抽奖，省略参数等同于 `true`。开关状态保存在世界存档中，新存档默认关闭。关闭时，已打开的抽奖箱仍会在关箱时发放奖品。
+
+`/tyj-reward rednote` 从 `admin set` 模板的非空槽位随机复制 27 组物品，沿用模板里的数量和数据。模板不足 27 格时按打乱后的顺序循环补满。模板为空时抽奖失败且不扣次数。抽奖箱打开后扣 1 次，关箱时奖品掉落在玩家位置。评论等级 1 级有 1 次，每升一级累计 0.5 次，向下取整且总次数最多 20 次。1 至 5 级分别可累计抽 1、1、2、2、3 次，39 级达到上限。已用次数按玩家 UUID 保存在世界存档中，并从总次数中扣除。
 
 ## 构建
+
+每次修改项目时，在 `gradle.properties` 中递增 `mod_version` 的补丁版本号，再按新版本重新构建。
 
 在 PowerShell 中：
 
@@ -30,6 +36,14 @@ $env:GRADLE_USER_HOME = 'D:\ENV\gradle-cache'
 .\gradlew.bat build --offline --no-daemon --project-cache-dir 'D:\ENV\gradle-project-cache\time-reward'
 ```
 
-产物：`build/libs/time_reward-1.20.1-forge-0.1.3.jar`。恢复构建已能编译和打包，但尚未在游戏中做交互验证；与原 JAR 的字节不完全相同。
+产物：`build/libs/time_reward-1.20.1-forge-0.1.7.jar`。
+
+0.1.7 将抽奖次数调整为 1 级有 1 次，每升一级累计 0.5 次，最多 20 次。
+
+0.1.6 通过 `admin reset` 清除玩家的已用抽奖次数。
+
+0.1.5 将奖励模板从 360 格扩到 900 格，保留旧存档的物品槽位。
+
+0.1.4 按槽位保存奖励模板，加入从模板抽取奖品的 `/tyj-reward rednote` 抽奖箱，通过 `admin enable` 控制抽奖，并移除 `B` 键奖励背包。
 
 0.1.3 修正客户端背包滚动行和窗口缩放的同步：缩放时重算可见行数，滚动位置锁定到整行，保持滚动条与菜单偏移一致；即使无需滚动条，也重新摆放玩家背包槽位。打开背包和排序后按绝对行号同步完整库存，让滚动立即显示对应行的物品。单个槽位更新也使用绝对索引。客户端和服务端都需要更新到此版本。

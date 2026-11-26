@@ -215,7 +215,7 @@ public class PlayerRewardManager {
         }
     }
 
-    /** Remove the saved inventory so the next claim starts from the admin template. */
+    /** Remove the player's legacy reward inventory. */
     public static boolean reset(UUID playerUuid) {
         synchronized (FILE_LOCK) {
             Path file = playerRewardsPath.resolve(playerUuid.toString() + ".dat");
