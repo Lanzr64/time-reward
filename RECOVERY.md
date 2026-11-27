@@ -11,8 +11,14 @@
 ## 当前功能
 
 - 原版箱子界面用于抽奖和管理员奖励模板编辑。
-- `/tyj-reward rednote`、`admin set`、`admin enable [true|false]`、`admin preset`、`admin clean`、`admin addRecord`、`admin reset <target>` 和 `admin view <playerId>`。
+- `/tyj-reward rednote`、`admin set`、`admin enable [true|false]`、`admin preset`、`admin clean`、`admin reset <target>` 和 `admin view <playerId>`。
 - 评论记录每满 30 天提升一级。奖励模板有 900 格，编辑界面每页 45 格，共 20 页。旧存档的物品保留在原槽位，新槽位初始为空。
+
+0.1.8 起，评论记录由 mc-web 的「评论奖励」统一管理。游戏服使用 Yggdrasil 登录时的主账号 UUID 查询资格，小号不能领取。0.1.9 起，在 mcbe 和 Forge 进程中配置相同的 `MCBE_SERVER_TOKEN` 供聊天和评论奖励桥接共用。
+
+0.1.10 起，TimeReward 与 VoteStopServer 共用 `BACKEND_HOST` 或 JVM 参数 `-Dbackend.host`，端口为 `8080`。配置的主机优先，连接失败时按 `host.docker.internal`、`172.17.0.1`、`localhost`、`127.0.0.1` 的顺序尝试。设置 `TIME_REWARD_WEB_URL` 时，TimeReward 只使用该完整地址，支持 HTTPS 和反代前缀。
+
+管理员在网页「评论奖励」中添加、修改或删除记录。旧 `lzFiles/comment-record.json` 里的记录可以核对归属后用玩家注册邮箱补录。原先用相同游戏 UUID 保存的已用抽奖次数继续有效。
 
 `admin reset <target>` 清除指定在线玩家的旧版奖励存档、领取标记和已用抽奖次数。玩家可按当前评论等级重新抽奖。
 
@@ -36,7 +42,7 @@ $env:GRADLE_USER_HOME = 'D:\ENV\gradle-cache'
 .\gradlew.bat build --offline --no-daemon --project-cache-dir 'D:\ENV\gradle-project-cache\time-reward'
 ```
 
-产物：`build/libs/time_reward-1.20.1-forge-0.1.7.jar`。
+产物：`build/libs/time_reward-1.20.1-forge-0.1.10.jar`。
 
 0.1.7 将抽奖次数调整为 1 级有 1 次，每升一级累计 0.5 次，最多 20 次。
 

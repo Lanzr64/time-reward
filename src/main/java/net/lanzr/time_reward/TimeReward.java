@@ -2,7 +2,6 @@ package net.lanzr.time_reward;
 
 import com.mojang.logging.LogUtils;
 import java.util.Objects;
-import net.lanzr.time_reward.api.PlayerCommentTools;
 import net.lanzr.time_reward.container.RednoteMenu;
 import net.lanzr.time_reward.save.LZSavedData;
 import net.lanzr.time_reward.save.PlayerRewardManager;
@@ -34,7 +33,6 @@ public class TimeReward {
         LZSavedData worldData = (LZSavedData)world.getDataStorage().computeIfAbsent(LZSavedData::new, LZSavedData::new, "timeReward-SavedData");
         LZSavedData.setInstance(worldData);
         PlayerRewardManager.initPath(world);
-        PlayerCommentTools.init();
     }
 
     @SubscribeEvent

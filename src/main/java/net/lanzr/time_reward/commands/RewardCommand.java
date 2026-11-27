@@ -3,15 +3,16 @@ package net.lanzr.time_reward.commands;
 import com.mojang.authlib.GameProfile;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.BoolArgumentType;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
-import net.lanzr.time_reward.api.CommentInfo;
+import java.util.concurrent.ConcurrentHashMap;
+import net.lanzr.time_reward.TimeReward;
+import net.lanzr.time_reward.api.CommentRewardClient;
 import net.lanzr.time_reward.api.LZCommonForgeApi;
-import net.lanzr.time_reward.api.PlayerCommentTools;
 import net.lanzr.time_reward.api.RewardTag;
 import net.lanzr.time_reward.container.PaginationContainer;
 import net.lanzr.time_reward.container.RednoteMenu;
@@ -36,6 +37,8 @@ import net.minecraftforge.event.RegisterCommandsEvent;
 import org.jetbrains.annotations.Nullable;
 
 public class RewardCommand {
+    private static final Set<ServerPlayer> PENDING_REWARD_LOOKUPS = ConcurrentHashMap.newKeySet();
+
     public static void register(RegisterCommandsEvent event) {
         CommandDispatcher<CommandSourceStack> dispatcher = event.getDispatcher();
         LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal("tyj-reward")
@@ -51,16 +54,6 @@ public class RewardCommand {
                         .executes(ctx -> cb_enableRednote(ctx.getSource(), BoolArgumentType.getBool(ctx, "enabled")))));
         admin.then(Commands.literal("preset").executes(ctx -> cb_presetReward(ctx.getSource())));
         admin.then(Commands.literal("clean").executes(ctx -> cb_cleanReward(ctx.getSource().getPlayer())));
-        admin.then(Commands.literal("addRecord")
-                .then(Commands.argument("target", StringArgumentType.string())
-                        .then(Commands.argument("year", IntegerArgumentType.integer())
-                                .then(Commands.argument("month", IntegerArgumentType.integer())
-                                        .then(Commands.argument("day", IntegerArgumentType.integer())
-                                                .executes(ctx -> cb_addRecord(ctx.getSource(),
-                                                        StringArgumentType.getString(ctx, "target"),
-                                                        IntegerArgumentType.getInteger(ctx, "year"),
-                                                        IntegerArgumentType.getInteger(ctx, "month"),
-                                                        IntegerArgumentType.getInteger(ctx, "day"))))))));
         admin.then(Commands.literal("reset")
                 .then(Commands.argument("target", EntityArgument.player())
                         .executes(ctx -> cb_resetReward(ctx.getSource(), EntityArgument.getPlayer(ctx, "target")))));
@@ -112,49 +105,81 @@ public class RewardCommand {
 
     private static int cb_rednote(CommandSourceStack source) throws CommandSyntaxException {
         ServerPlayer player = source.getPlayerOrException();
-        LZSavedData savedData = LZSavedData.INSTANCE;
-        if (!savedData.isRednoteEnabled()) {
-            source.sendFailure(Component.literal("评论奖励抽奖尚未开启。"));
+        if (!canOpenRednote(source, player)) {
             return 0;
+        }
+        if (!PENDING_REWARD_LOOKUPS.add(player)) {
+            source.sendFailure(Component.literal("正在查询你的评论记录，请稍候。"));
+            return 0;
+        }
+
+        var server = source.getServer();
+        UUID playerId = player.getUUID();
+        CommentRewardClient.fetchLevel(playerId).whenComplete((level, error) -> {
+            if (!server.isRunning()) {
+                PENDING_REWARD_LOOKUPS.remove(player);
+                return;
+            }
+            server.execute(() -> {
+                PENDING_REWARD_LOOKUPS.remove(player);
+                if (server.getPlayerList().getPlayer(playerId) != player || !canOpenRednote(source, player)) {
+                    return;
+                }
+                if (error != null) {
+                    TimeReward.LOGGER.warn("Failed to query comment reward for {}", playerId, error);
+                    source.sendFailure(Component.literal("暂时无法查询评论记录，请稍后重试。"));
+                    return;
+                }
+                if (level <= 0) {
+                    source.sendFailure(Component.literal("请使用已有生效评论记录的主账号领取奖励。"));
+                    return;
+                }
+                openRednote(source, player, level);
+            });
+        });
+        return 1;
+    }
+
+    private static boolean canOpenRednote(CommandSourceStack source, ServerPlayer player) {
+        if (!LZSavedData.INSTANCE.isRednoteEnabled()) {
+            source.sendFailure(Component.literal("评论奖励抽奖尚未开启。"));
+            return false;
         }
         if (!player.isAlive()) {
             source.sendFailure(Component.literal("请复活后再抽奖。"));
-            return 0;
+            return false;
         }
         if (player.containerMenu instanceof RednoteMenu) {
             source.sendFailure(Component.literal("请先关闭当前抽奖箱。"));
-            return 0;
+            return false;
         }
+        return true;
+    }
 
-        CommentInfo comment = new CommentInfo();
-        if (PlayerCommentTools.getPlayerComment(player.getGameProfile().getName(), comment) < 0) {
-            source.sendFailure(Component.literal("你还没有评论记录，暂时无法抽奖。"));
-            return 0;
-        }
-
+    private static void openRednote(CommandSourceStack source, ServerPlayer player, int level) {
+        LZSavedData savedData = LZSavedData.INSTANCE;
         UUID playerId = player.getUUID();
-        long remainingDraws = getRednoteDrawLimit(comment.level) - savedData.getRednoteDraws(playerId);
+        long remainingDraws = getRednoteDrawLimit(level) - savedData.getRednoteDraws(playerId);
         if (remainingDraws <= 0) {
             source.sendFailure(Component.literal("你的可用抽奖次数已用完。"));
-            return 0;
+            return;
         }
 
         SimpleContainer prizes = new SimpleContainer(RednoteMenu.SLOT_COUNT);
         if (!RewardBoxTools.drawTemplateRewards(prizes)) {
             source.sendFailure(Component.literal("奖励模板为空，暂时无法抽奖。"));
-            return 0;
+            return;
         }
         if (player.openMenu(new SimpleMenuProvider(
                 (id, inventory, opener) -> new RednoteMenu(id, inventory, prizes),
                 Component.literal("抽奖奖励（关箱掉落）"))).isEmpty()) {
             source.sendFailure(Component.literal("未能打开抽奖箱，请重试。"));
-            return 0;
+            return;
         }
 
         savedData.recordRednoteDraw(playerId);
         source.sendSuccess(() -> Component.literal("关闭抽奖箱后奖品会掉落在你的位置。剩余 "
                 + (remainingDraws - 1) + " 次。"), false);
-        return 1;
     }
 
     private static int getRednoteDrawLimit(int level) {
@@ -219,17 +244,5 @@ public class RewardCommand {
             }
         });
         return 1;
-    }
-
-    private static int cb_addRecord(CommandSourceStack src, String targetName, int year, int month, int day) throws CommandSyntaxException {
-        month = Math.min(Math.max(month, 1), 12);
-        day = Math.min(Math.max(day, 1), 31);
-        String msg = String.format("\u8bb0\u5f55\uff1a%s : %d-%d-%d", targetName, year, month, day);
-        if (src.isPlayer()) {
-            ServerPlayer player = src.getPlayerOrException();
-            LZCommonForgeApi.sendCenterSystemMessage(player, msg, LZCommonForgeApi.MsgTypes.OTHER.getmFmt());
-        }
-        PlayerCommentTools.addPlayerRecord(targetName, year, month, day);
-        return 0;
     }
 }
