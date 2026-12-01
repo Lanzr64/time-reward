@@ -15,6 +15,7 @@ import net.lanzr.time_reward.api.CommentRewardClient;
 import net.lanzr.time_reward.api.LZCommonForgeApi;
 import net.lanzr.time_reward.api.RewardTag;
 import net.lanzr.time_reward.container.PaginationContainer;
+import net.lanzr.time_reward.container.HonorRewardMenu;
 import net.lanzr.time_reward.container.RednoteMenu;
 import net.lanzr.time_reward.save.LZSavedData;
 import net.lanzr.time_reward.save.PlayerRewardManager;
@@ -50,6 +51,7 @@ public class RewardCommand {
         LiteralArgumentBuilder<CommandSourceStack> admin = Commands.literal("admin")
                 .requires(source -> source.hasPermission(4));
         admin.then(Commands.literal("set").executes(ctx -> cb_setReward(ctx.getSource().getPlayer())));
+        admin.then(Commands.literal("sethonor").executes(ctx -> cb_setHonorReward(ctx.getSource().getPlayerOrException())));
         admin.then(Commands.literal("enable")
                 .executes(ctx -> cb_enableRednote(ctx.getSource(), true))
                 .then(Commands.argument("enabled", BoolArgumentType.bool())
@@ -89,6 +91,14 @@ public class RewardCommand {
         return 0;
     }
 
+    private static int cb_setHonorReward(ServerPlayer player) {
+        SimpleContainer container = LZSavedData.getHonorRewardBox();
+        player.openMenu(new SimpleMenuProvider(
+                (id, inventory, opener) -> new PaginationContainer(id, inventory, container),
+                Component.literal("正版奖励管理")));
+        return 1;
+    }
+
     private static int cb_presetReward(CommandSourceStack source) {
         int slotCount = RewardBoxTools.presetReward(source.getLevel().enabledFeatures());
         if (slotCount == 0) {
@@ -101,7 +111,12 @@ public class RewardCommand {
 
     private static int cb_enableRednote(CommandSourceStack source, boolean enabled) {
         LZSavedData.INSTANCE.setRednoteEnabled(enabled);
-        source.sendSuccess(() -> Component.literal(enabled ? "评论奖励抽奖已开启。" : "评论奖励抽奖已关闭。"), true);
+        if (!enabled) {
+            source.getServer().getPlayerList().getPlayers().forEach(player -> {
+                if (player.containerMenu instanceof HonorRewardMenu) player.closeContainer();
+            });
+        }
+        source.sendSuccess(() -> Component.literal(enabled ? "奖励领取和评论抽奖已开启。" : "奖励领取和评论抽奖已关闭。"), true);
         return 1;
     }
 
@@ -175,6 +190,10 @@ public class RewardCommand {
     }
 
     private static boolean canOpenHonor(CommandSourceStack source, ServerPlayer player) {
+        if (!LZSavedData.INSTANCE.isRednoteEnabled()) {
+            source.sendFailure(Component.literal("奖励领取尚未开启。"));
+            return false;
+        }
         if (!player.isAlive()) {
             source.sendFailure(Component.literal("请复活后再领取正版奖励。"));
             return false;
@@ -187,27 +206,27 @@ public class RewardCommand {
     }
 
     private static void openHonor(CommandSourceStack source, ServerPlayer player) {
-        SimpleContainer template = LZSavedData.getRewardBox();
+        SimpleContainer template = LZSavedData.getHonorRewardBox();
         boolean hasRewards = false;
         for (int slot = 0; slot < template.getContainerSize(); slot++) {
             if (!template.getItem(slot).isEmpty()) { hasRewards = true; break; }
         }
-        if (!hasRewards && PlayerRewardManager.loadExisting(player.getUUID()).isEmpty()) {
+        if (!hasRewards && PlayerRewardManager.loadExistingHonor(player.getUUID()).isEmpty()) {
             source.sendFailure(Component.literal("奖励模板为空，请联系管理员设置。"));
             return;
         }
         UUID playerId = player.getUUID();
         SimpleContainer rewards;
         try {
-            rewards = PlayerRewardManager.loadOrCreate(playerId, template.getContainerSize(), template);
+            rewards = PlayerRewardManager.loadOrCreateHonor(playerId, template.getContainerSize(), template);
         } catch (RuntimeException error) {
             TimeReward.LOGGER.error("Failed to load honor rewards for {}", playerId, error);
             source.sendFailure(Component.literal("无法读取或保存奖励存档，请联系管理员。"));
             return;
         }
         if (player.openMenu(new SimpleMenuProvider((id, inventory, opener) -> {
-            PaginationContainer menu = new PaginationContainer(id, inventory, rewards);
-            menu.setSaveCallback(() -> PlayerRewardManager.save(playerId, rewards));
+            PaginationContainer menu = new HonorRewardMenu(id, inventory, rewards);
+            menu.setSaveCallback(() -> PlayerRewardManager.saveHonor(playerId, rewards));
             return menu;
         }, Component.literal("正版奖励"))).isEmpty()) {
             source.sendFailure(Component.literal("未能打开正版奖励，请重试。"));
@@ -269,7 +288,7 @@ public class RewardCommand {
 
     private static int cb_resetReward(CommandSourceStack source, ServerPlayer target) {
         UUID playerUUID = target.getUUID();
-        if (!PlayerRewardManager.reset(playerUUID)) {
+        if (!PlayerRewardManager.reset(playerUUID) || !PlayerRewardManager.resetHonor(playerUUID)) {
             source.sendFailure(Component.literal("清除玩家奖励存档失败，请查看服务端日志。"));
             return 0;
         }

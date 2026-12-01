@@ -18,6 +18,7 @@ extends SavedData {
     public static final String SAVE_DATA_NAME = "timeReward-SavedData";
     private static final String TAG_ITEMS = "Items";
     private static final String TAG_REWARD_SLOTS = "RewardSlots";
+    private static final String TAG_HONOR_SLOTS = "HonorRewardSlots";
     private static final String TAG_REDNOTE_DRAWS = "RednoteDraws";
     private static final String TAG_REWARD_ENABLED = "Records";
     private final CompoundTag rednoteDraws;
@@ -29,6 +30,13 @@ extends SavedData {
             if (INSTANCE != null) {
                 INSTANCE.setDirty();
             }
+        }
+    };
+    public final SimpleContainer honorRewardBox = new SimpleContainer(CONTAINER_SIZE) {
+        @Override
+        public void setChanged() {
+            super.setChanged();
+            if (INSTANCE != null) INSTANCE.setDirty();
         }
     };
 
@@ -50,6 +58,14 @@ extends SavedData {
             }
         } else if (nbt.contains(TAG_ITEMS, Tag.TAG_LIST)) {
             this.rewardBox.fromTag(nbt.getList(TAG_ITEMS, Tag.TAG_COMPOUND));
+        }
+        ListTag honorSlots = nbt.getList(TAG_HONOR_SLOTS, Tag.TAG_COMPOUND);
+        for (int index = 0; index < honorSlots.size(); index++) {
+            CompoundTag entry = honorSlots.getCompound(index);
+            int slot = entry.getInt("Slot");
+            if (slot >= 0 && slot < this.honorRewardBox.getContainerSize()) {
+                this.honorRewardBox.setItem(slot, ItemStack.of(entry));
+            }
         }
     }
 
@@ -93,6 +109,16 @@ extends SavedData {
             }
         }
         nbt.put(TAG_REWARD_SLOTS, slots);
+        ListTag honorSlots = new ListTag();
+        for (int slot = 0; slot < this.honorRewardBox.getContainerSize(); slot++) {
+            ItemStack stack = this.honorRewardBox.getItem(slot);
+            if (!stack.isEmpty()) {
+                CompoundTag entry = stack.save(new CompoundTag());
+                entry.putInt("Slot", slot);
+                honorSlots.add(entry);
+            }
+        }
+        nbt.put(TAG_HONOR_SLOTS, honorSlots);
         nbt.putBoolean(TAG_REWARD_ENABLED, this.rednoteEnabled);
         nbt.put(TAG_REDNOTE_DRAWS, this.rednoteDraws.copy());
         return nbt;
@@ -105,5 +131,10 @@ extends SavedData {
     public static SimpleContainer getRewardBox() {
         assert (INSTANCE != null);
         return LZSavedData.INSTANCE.rewardBox;
+    }
+
+    public static SimpleContainer getHonorRewardBox() {
+        assert INSTANCE != null;
+        return INSTANCE.honorRewardBox;
     }
 }

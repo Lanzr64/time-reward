@@ -485,6 +485,7 @@ extends AbstractContainerMenu {
 
         public void setChanged() {
             super.setChanged();
+            PaginationContainer.this.container.setChanged();
         }
 
         public boolean hasItem() {

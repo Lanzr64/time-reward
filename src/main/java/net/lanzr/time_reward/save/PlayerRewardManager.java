@@ -22,6 +22,7 @@ import net.minecraft.world.level.storage.LevelResource;
 
 public class PlayerRewardManager {
     private static Path playerRewardsPath = Paths.get("lzFiles", "player-rewards");
+    private static Path honorRewardsPath = Paths.get("lzFiles", "player-honor-rewards");
     private static final String TAG_ITEMS = "Items";
     private static final String TAG_LEVEL = "Level";
     private static final String TAG_VERSION = "Version";
@@ -31,6 +32,7 @@ public class PlayerRewardManager {
 
     public static void initPath(ServerLevel level) {
         playerRewardsPath = level.getServer().getWorldPath(LevelResource.ROOT).resolve("lzFiles/player-rewards");
+        honorRewardsPath = level.getServer().getWorldPath(LevelResource.ROOT).resolve("lzFiles/player-honor-rewards");
     }
 
     private static Path getPath() {
@@ -41,13 +43,21 @@ public class PlayerRewardManager {
      * WARNING - Removed try catching itself - possible behaviour change.
      */
     public static SimpleContainer loadOrCreate(UUID playerUuid, int expectedSize, SimpleContainer adminPool) {
+        return loadOrCreate(playerUuid, expectedSize, adminPool, playerRewardsPath);
+    }
+
+    public static SimpleContainer loadOrCreateHonor(UUID playerUuid, int expectedSize, SimpleContainer adminPool) {
+        return loadOrCreate(playerUuid, expectedSize, adminPool, honorRewardsPath);
+    }
+
+    private static SimpleContainer loadOrCreate(UUID playerUuid, int expectedSize, SimpleContainer adminPool, Path rewardsPath) {
         try {
-            Files.createDirectories(playerRewardsPath, new FileAttribute[0]);
+            Files.createDirectories(rewardsPath, new FileAttribute[0]);
         }
         catch (IOException e) {
             throw new UncheckedIOException("Cannot create reward directory", e);
         }
-        Path file = playerRewardsPath.resolve(playerUuid.toString() + ".dat");
+        Path file = rewardsPath.resolve(playerUuid.toString() + ".dat");
         Object object = FILE_LOCK;
         synchronized (object) {
             boolean fileExists = Files.exists(file, new LinkOption[0]);
@@ -86,7 +96,7 @@ public class PlayerRewardManager {
                         for (int i = savedContainerSize; i < expectedSize; ++i) {
                             newContainer.setItem(i, adminPool.getItem(i).copy());
                         }
-                        PlayerRewardManager.save(playerUuid, newContainer, Math.max(savedLevel, currentLevel));
+                        save(playerUuid, newContainer, Math.max(savedLevel, currentLevel), rewardsPath);
                         return newContainer;
                     }
                     if (savedContainerSize > expectedSize) {
@@ -98,7 +108,7 @@ public class PlayerRewardManager {
                             if (slotIdx >= expectedSize || !slotTag.contains("Item", 10)) continue;
                             newContainer.setItem(slotIdx, ItemStack.of((CompoundTag)slotTag.getCompound("Item")));
                         }
-                        PlayerRewardManager.save(playerUuid, newContainer, Math.max(savedLevel, newLevel));
+                        save(playerUuid, newContainer, Math.max(savedLevel, newLevel), rewardsPath);
                         return newContainer;
                     }
                     SimpleContainer container = new SimpleContainer(expectedSize);
@@ -119,7 +129,7 @@ public class PlayerRewardManager {
         for (int i = 0; i < expectedSize; ++i) {
             container.setItem(i, adminPool.getItem(i).copy());
         }
-        PlayerRewardManager.save(playerUuid, container, Math.min(expectedSize / 10, 60));
+        save(playerUuid, container, Math.min(expectedSize / 10, 60), rewardsPath);
         return container;
     }
 
@@ -131,14 +141,22 @@ public class PlayerRewardManager {
      * WARNING - Removed try catching itself - possible behaviour change.
      */
     public static void save(UUID playerUuid, SimpleContainer container, int level) {
+        save(playerUuid, container, level, playerRewardsPath);
+    }
+
+    public static void saveHonor(UUID playerUuid, SimpleContainer container) {
+        save(playerUuid, container, -1, honorRewardsPath);
+    }
+
+    private static void save(UUID playerUuid, SimpleContainer container, int level, Path rewardsPath) {
         Object object = FILE_LOCK;
         synchronized (object) {
-            Path file = playerRewardsPath.resolve(playerUuid.toString() + ".dat");
-            Path tempFile = playerRewardsPath.resolve(playerUuid.toString() + ".tmp");
+            Path file = rewardsPath.resolve(playerUuid.toString() + ".dat");
+            Path tempFile = rewardsPath.resolve(playerUuid.toString() + ".tmp");
             try {
-                Files.createDirectories(playerRewardsPath, new FileAttribute[0]);
+                Files.createDirectories(rewardsPath, new FileAttribute[0]);
                 int saveLevel = level;
-                if (saveLevel < 0 && (saveLevel = PlayerRewardManager.getStoredLevel(playerUuid)) < 0) {
+                if (saveLevel < 0 && (saveLevel = getStoredLevel(playerUuid, rewardsPath)) < 0) {
                     saveLevel = 0;
                 }
                 CompoundTag data = new CompoundTag();
@@ -171,7 +189,11 @@ public class PlayerRewardManager {
      * WARNING - Removed try catching itself - possible behaviour change.
      */
     public static int getStoredLevel(UUID playerUuid) {
-        Path file = playerRewardsPath.resolve(playerUuid.toString() + ".dat");
+        return getStoredLevel(playerUuid, playerRewardsPath);
+    }
+
+    private static int getStoredLevel(UUID playerUuid, Path rewardsPath) {
+        Path file = rewardsPath.resolve(playerUuid.toString() + ".dat");
         Object object = FILE_LOCK;
         synchronized (object) {
             try {
@@ -190,8 +212,16 @@ public class PlayerRewardManager {
 
     /** Read an existing reward inventory without creating or modifying it. */
     public static Optional<SimpleContainer> loadExisting(UUID playerUuid) {
+        return loadExisting(playerUuid, playerRewardsPath);
+    }
+
+    public static Optional<SimpleContainer> loadExistingHonor(UUID playerUuid) {
+        return loadExisting(playerUuid, honorRewardsPath);
+    }
+
+    private static Optional<SimpleContainer> loadExisting(UUID playerUuid, Path rewardsPath) {
         synchronized (FILE_LOCK) {
-            Path file = playerRewardsPath.resolve(playerUuid.toString() + ".dat");
+            Path file = rewardsPath.resolve(playerUuid.toString() + ".dat");
             if (!Files.isRegularFile(file)) {
                 return Optional.empty();
             }
@@ -221,9 +251,17 @@ public class PlayerRewardManager {
 
     /** Remove the player's legacy reward inventory. */
     public static boolean reset(UUID playerUuid) {
+        return reset(playerUuid, playerRewardsPath);
+    }
+
+    public static boolean resetHonor(UUID playerUuid) {
+        return reset(playerUuid, honorRewardsPath);
+    }
+
+    private static boolean reset(UUID playerUuid, Path rewardsPath) {
         synchronized (FILE_LOCK) {
-            Path file = playerRewardsPath.resolve(playerUuid.toString() + ".dat");
-            Path tempFile = playerRewardsPath.resolve(playerUuid.toString() + ".tmp");
+            Path file = rewardsPath.resolve(playerUuid.toString() + ".dat");
+            Path tempFile = rewardsPath.resolve(playerUuid.toString() + ".tmp");
             try {
                 Files.deleteIfExists(tempFile);
                 Files.deleteIfExists(file);

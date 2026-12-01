@@ -10,7 +10,7 @@
 
 ## 当前功能
 
-`/tyj-reward honor` 每次执行时向 mcbe 查询当前游戏 UUID 是否绑定正版，未绑定、查询失败或使用小号均不可领取。绑定使用网站主账号 UUID；无论使用网站启动器还是正版启动器登录，只要游戏内 UUID 是绑定的主账号即可。该命令打开 `admin set` 的完整 900 格模板，不按评论等级限制，沿用以前 `get` 命令的玩家奖励存档及已领取槽位，首次打开时复制模板，之后不会因模板修改重置已领取的物品。该奖励不受 `admin enable` 的评论抽奖开关影响。`admin reset` 仍会重置旧奖励存档，包括正版奖励领取记录。资格由 `MCBE_SERVER_TOKEN` 保护的 `/minecraft-binding/bridge/:uuid` 实时检查，后端不可用时不能打开。
+`/tyj-reward honor` 每次执行时向 mcbe 查询当前游戏 UUID 是否绑定正版，未绑定、查询失败或使用小号均不可领取。绑定使用网站主账号 UUID；无论使用网站启动器还是正版启动器登录，只要游戏内 UUID 是绑定的主账号即可。管理员通过 `/tyj-reward admin sethonor` 编辑独立的正版奖励池，和 `admin set` 的评论抽奖模板分开。玩家打开全部 900 格，不按评论等级限制；首次打开时复制正版奖励池，已领取状态独立存入世界存档 `lzFiles/player-honor-rewards`，不继承旧 `get` 奖励或评论抽奖记录。之后修改奖励池不会重置已创建的玩家奖励。`admin enable` 开关同时控制正版奖励和评论抽奖，关闭时不能打开正版奖励。`admin reset` 会重置指定玩家的正版奖励、旧奖励存档和评论抽奖次数。资格由 `MCBE_SERVER_TOKEN` 保护的 `/minecraft-binding/bridge/:uuid` 实时检查，后端不可用时不能打开。
 
 - 原版箱子界面用于抽奖和管理员奖励模板编辑。
 - `/tyj-reward rednote`、`admin set`、`admin enable [true|false]`、`admin preset`、`admin clean`、`admin reset <target>` 和 `admin view <playerId>`。
@@ -28,7 +28,7 @@
 
 `/tyj-reward admin preset` 从当前启用的注册物品中随机填满 900 格奖励模板，排除空气。每格数量为该物品最大堆叠量的四分之一，向下取整且至少为 1。执行命令会覆盖当前模板。
 
-`/tyj-reward admin enable [true|false]` 控制能否发起 `rednote` 抽奖，省略参数等同于 `true`。开关状态保存在世界存档中，新存档默认关闭。关闭时，已打开的抽奖箱仍会在关箱时发放奖品。
+`/tyj-reward admin enable [true|false]` 控制能否打开 `honor` 奖励和发起 `rednote` 抽奖，省略参数等同于 `true`。开关状态保存在世界存档中，新存档默认关闭。关闭时会关闭已打开的正版奖励界面；已打开的抽奖箱仍会在关箱时发放奖品。
 
 `/tyj-reward rednote` 从 `admin set` 模板的非空槽位随机复制 27 组物品，沿用模板里的数量和数据。模板不足 27 格时按打乱后的顺序循环补满。模板为空时抽奖失败且不扣次数。抽奖箱打开后扣 1 次，关箱时奖品掉落在玩家位置。评论等级 1 级有 1 次，每升一级累计 0.5 次，向下取整且总次数最多 20 次。1 至 5 级分别可累计抽 1、1、2、2、3 次，39 级达到上限。已用次数按玩家 UUID 保存在世界存档中，并从总次数中扣除。
 
