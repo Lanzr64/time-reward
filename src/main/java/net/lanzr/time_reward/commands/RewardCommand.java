@@ -284,7 +284,7 @@ public class RewardCommand {
 
     private static int getRednoteDrawLimit(int level) {
         int levelsAboveFirst = Math.max(1, level) - 1;
-        return Math.min(20, 1 + levelsAboveFirst / 2);
+        return 1 + levelsAboveFirst / 2;
     }
 
     private static int cb_cleanReward(ServerPlayer player) {
