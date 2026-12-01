@@ -40,7 +40,7 @@ public class RewardBoxTools {
                 Items.AMETHYST_SHARD, Items.PRISMARINE_SHARD);
         add(items, 16, Items.ENDER_PEARL, Items.BLAZE_ROD, Items.GUNPOWDER, Items.LEATHER, Items.STRING);
         add(items, 64, Items.SUGAR_CANE, Items.SLIME_BALL);
-        add(items, 32, Items.OAK_LOG, Items.SPRUCE_LOG, Items.COBBLESTONE,
+        add(items, 32, Items.OAK_LOG, Items.COBBLESTONE,
                 Items.GLASS, Items.TORCH, Items.ARROW);
         add(items, 16, Items.BOOKSHELF);
         add(items, 1, Items.SHIELD, Items.BOW, Items.CROSSBOW, Items.FISHING_ROD,
