@@ -57,6 +57,8 @@ public class RewardBoxTools {
                 Items.SADDLE, Items.NAME_TAG, Items.LEAD, Items.ENDER_CHEST,
                 Items.CRAFTING_TABLE, Items.FURNACE, Items.ANVIL, Items.SMITHING_TABLE,
                 Items.ENCHANTING_TABLE, Items.WHITE_BED, Items.TOTEM_OF_UNDYING);
+        // Append new rewards so existing slots retain their original indices.
+        add(items, 64, Items.IRON_INGOT);
         if (items.size() > template.getContainerSize()) throw new IllegalStateException("Honor preset exceeds capacity");
         template.clearContent();
         for (int slot = 0; slot < items.size(); slot++) template.setItem(slot, items.get(slot));

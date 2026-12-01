@@ -15,7 +15,7 @@ extends SavedData {
     @Nullable
     public static LZSavedData INSTANCE;
     public static final int CONTAINER_SIZE = 900;
-    public static final int HONOR_CONTAINER_SIZE = 180;
+    public static final int HONOR_CONTAINER_SIZE = 104;
     public static final int SLOTS_PER_LEVEL = 10;
     public static final String SAVE_DATA_NAME = "timeReward-SavedData";
     private static final String TAG_ITEMS = "Items";
