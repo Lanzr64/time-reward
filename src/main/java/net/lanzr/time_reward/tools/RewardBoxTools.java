@@ -9,6 +9,7 @@ import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraftforge.registries.ForgeRegistries;
 
 public class RewardBoxTools {
@@ -30,8 +31,14 @@ public class RewardBoxTools {
         add(items, 1, Items.ENCHANTED_GOLDEN_APPLE);
 
         add(items, 1, Items.DIAMOND_HELMET, Items.DIAMOND_CHESTPLATE,
-                Items.DIAMOND_LEGGINGS, Items.DIAMOND_BOOTS, Items.DIAMOND_SWORD,
-                Items.DIAMOND_PICKAXE, Items.DIAMOND_AXE, Items.DIAMOND_SHOVEL, Items.DIAMOND_HOE);
+                Items.DIAMOND_LEGGINGS, Items.DIAMOND_BOOTS);
+        ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
+        sword.enchant(Enchantments.MOB_LOOTING, 5);
+        items.add(sword);
+        ItemStack pickaxe = new ItemStack(Items.DIAMOND_PICKAXE);
+        pickaxe.enchant(Enchantments.BLOCK_FORTUNE, 5);
+        items.add(pickaxe);
+        add(items, 1, Items.DIAMOND_AXE, Items.DIAMOND_SHOVEL, Items.DIAMOND_HOE);
         add(items, 64, Items.ANCIENT_DEBRIS, Items.NETHERITE_SCRAP, Items.NETHERITE_INGOT);
         add(items, 1, Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE);
 
@@ -41,7 +48,8 @@ public class RewardBoxTools {
         add(items, 16, Items.ENDER_PEARL, Items.BLAZE_ROD, Items.GUNPOWDER, Items.LEATHER, Items.STRING);
         add(items, 64, Items.SUGAR_CANE, Items.SLIME_BALL);
         add(items, 32, Items.OAK_LOG, Items.COBBLESTONE,
-                Items.GLASS, Items.TORCH, Items.ARROW);
+                Items.GLASS, Items.TORCH, Items.ARROW, Items.OBSIDIAN);
+        add(items, 1, Items.SHULKER_BOX, Items.SHULKER_BOX, Items.SHULKER_BOX);
         add(items, 16, Items.BOOKSHELF);
         add(items, 1, Items.SHIELD, Items.BOW, Items.CROSSBOW, Items.FISHING_ROD,
                 Items.SHEARS, Items.FLINT_AND_STEEL, Items.BUCKET, Items.WATER_BUCKET,
