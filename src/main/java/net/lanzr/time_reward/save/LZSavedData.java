@@ -8,20 +8,24 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.lanzr.time_reward.tools.RewardBoxTools;
 
 public class LZSavedData
 extends SavedData {
     @Nullable
     public static LZSavedData INSTANCE;
     public static final int CONTAINER_SIZE = 900;
+    public static final int HONOR_CONTAINER_SIZE = 180;
     public static final int SLOTS_PER_LEVEL = 10;
     public static final String SAVE_DATA_NAME = "timeReward-SavedData";
     private static final String TAG_ITEMS = "Items";
     private static final String TAG_REWARD_SLOTS = "RewardSlots";
     private static final String TAG_HONOR_SLOTS = "HonorRewardSlots";
+    private static final String TAG_HONOR_PRESET_INITIALIZED = "HonorPresetInitialized";
     private static final String TAG_REDNOTE_DRAWS = "RednoteDraws";
     private static final String TAG_REWARD_ENABLED = "Records";
     private final CompoundTag rednoteDraws;
+    private final ListTag honorOverflow = new ListTag();
     private boolean rednoteEnabled;
     public final SimpleContainer rewardBox = new SimpleContainer(CONTAINER_SIZE){
 
@@ -32,7 +36,7 @@ extends SavedData {
             }
         }
     };
-    public final SimpleContainer honorRewardBox = new SimpleContainer(CONTAINER_SIZE) {
+    public final SimpleContainer honorRewardBox = new SimpleContainer(HONOR_CONTAINER_SIZE) {
         @Override
         public void setChanged() {
             super.setChanged();
@@ -60,11 +64,19 @@ extends SavedData {
             this.rewardBox.fromTag(nbt.getList(TAG_ITEMS, Tag.TAG_COMPOUND));
         }
         ListTag honorSlots = nbt.getList(TAG_HONOR_SLOTS, Tag.TAG_COMPOUND);
+        if (!nbt.getBoolean(TAG_HONOR_PRESET_INITIALIZED) && honorSlots.isEmpty()) {
+            RewardBoxTools.fillHonorPreset(this.honorRewardBox);
+            this.setDirty();
+        } else if (!nbt.getBoolean(TAG_HONOR_PRESET_INITIALIZED)) {
+            this.setDirty();
+        }
         for (int index = 0; index < honorSlots.size(); index++) {
             CompoundTag entry = honorSlots.getCompound(index);
             int slot = entry.getInt("Slot");
             if (slot >= 0 && slot < this.honorRewardBox.getContainerSize()) {
                 this.honorRewardBox.setItem(slot, ItemStack.of(entry));
+            } else if (slot >= this.honorRewardBox.getContainerSize()) {
+                this.honorOverflow.add(entry.copy());
             }
         }
     }
@@ -110,6 +122,7 @@ extends SavedData {
         }
         nbt.put(TAG_REWARD_SLOTS, slots);
         ListTag honorSlots = new ListTag();
+        honorSlots.addAll(this.honorOverflow.copy());
         for (int slot = 0; slot < this.honorRewardBox.getContainerSize(); slot++) {
             ItemStack stack = this.honorRewardBox.getItem(slot);
             if (!stack.isEmpty()) {
@@ -119,6 +132,7 @@ extends SavedData {
             }
         }
         nbt.put(TAG_HONOR_SLOTS, honorSlots);
+        nbt.putBoolean(TAG_HONOR_PRESET_INITIALIZED, true);
         nbt.putBoolean(TAG_REWARD_ENABLED, this.rednoteEnabled);
         nbt.put(TAG_REDNOTE_DRAWS, this.rednoteDraws.copy());
         return nbt;

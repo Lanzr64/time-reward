@@ -100,6 +100,13 @@ public class PlayerRewardManager {
                         return newContainer;
                     }
                     if (savedContainerSize > expectedSize) {
+                        for (int j = 0; j < loadedList.size(); j++) {
+                            CompoundTag slotTag = loadedList.getCompound(j);
+                            if (slotTag.getInt("Slot") >= expectedSize && slotTag.contains("Item", Tag.TAG_COMPOUND)
+                                    && !ItemStack.of(slotTag.getCompound("Item")).isEmpty()) {
+                                throw new IllegalStateException("Reward inventory contains items beyond the new size: " + file);
+                            }
+                        }
                         int newLevel = Math.min(expectedSize / 10, 60);
                         SimpleContainer newContainer = new SimpleContainer(expectedSize);
                         for (int j = 0; j < loadedList.size(); ++j) {

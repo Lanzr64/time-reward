@@ -57,6 +57,7 @@ public class RewardCommand {
                 .then(Commands.argument("enabled", BoolArgumentType.bool())
                         .executes(ctx -> cb_enableRednote(ctx.getSource(), BoolArgumentType.getBool(ctx, "enabled")))));
         admin.then(Commands.literal("preset").executes(ctx -> cb_presetReward(ctx.getSource())));
+        admin.then(Commands.literal("presethonor").executes(ctx -> cb_presetHonor(ctx.getSource())));
         admin.then(Commands.literal("clean").executes(ctx -> cb_cleanReward(ctx.getSource().getPlayer())));
         admin.then(Commands.literal("reset")
                 .then(Commands.argument("target", EntityArgument.player())
@@ -107,6 +108,12 @@ public class RewardCommand {
         }
         source.sendSuccess(() -> Component.literal("已随机填充 " + slotCount + " 格奖励模板。"), false);
         return slotCount;
+    }
+
+    private static int cb_presetHonor(CommandSourceStack source) {
+        int count = RewardBoxTools.fillHonorPreset(LZSavedData.getHonorRewardBox());
+        source.sendSuccess(() -> Component.literal("正版奖励池已替换为预设（" + count + " 格），可用 sethonor 调整。"), true);
+        return count;
     }
 
     private static int cb_enableRednote(CommandSourceStack source, boolean enabled) {
