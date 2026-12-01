@@ -12,7 +12,7 @@
 
 `/tyj-reward honor` 每次执行时向 mcbe 查询当前游戏 UUID 是否绑定正版，未绑定、查询失败或使用小号均不可领取。绑定使用网站主账号 UUID；无论使用网站启动器还是正版启动器登录，只要游戏内 UUID 是绑定的主账号即可。管理员通过 `/tyj-reward admin sethonor` 编辑独立的正版奖励池，和 `admin set` 的评论抽奖模板分开。玩家打开全部 180 格，不按评论等级限制；首次打开时复制正版奖励池，已领取状态独立存入世界存档 `lzFiles/player-honor-rewards`，不继承旧 `get` 奖励或评论抽奖记录。之后修改奖励池不会重置已创建的玩家奖励。`admin enable` 开关同时控制正版奖励和评论抽奖，关闭时不能打开正版奖励。`admin reset` 会重置指定玩家的正版奖励、旧奖励存档和评论抽奖次数。资格由 `MCBE_SERVER_TOKEN` 保护的 `/minecraft-binding/bridge/:uuid` 实时检查，后端不可用时不能打开。
 
-正版奖励池首次创建时会填入固定预设；从旧版升级时尚未配置的空奖励池也会自动填入。内容包括 Minecraft 1.20.1 原版食物（不含迷之炖菜）、钻石套装和工具、远古残骸及下界合金材料、下界合金升级和盔甲纹饰锻造模板，以及基础材料和工具。剩余槽位可供扩展。已有非空奖励池不会自动覆盖；可执行 `/tyj-reward admin presethonor` 覆盖为预设，再使用 `sethonor` 调整。旧版奖励池超过 180 格的物品仍保留在世界数据中；如果玩家旧奖励存档超过 180 格的部分含有物品，升级后暂不打开该存档，以免丢失物品，需由管理员先处理旧存档。
+正版奖励池首次创建时会填入固定预设；从旧版升级时尚未配置的空奖励池也会自动填入。内容包括 Minecraft 1.20.1 原版食物（不含迷之炖菜）、钻石套装和工具、每种一组的矿物及下界合金材料、下界合金升级模板、甘蔗、黏液球、16 个书架，以及基础材料和工具；不含盔甲纹饰模板和烟花火箭。剩余槽位可供扩展。已有非空奖励池不会自动覆盖；可执行 `/tyj-reward admin presethonor` 覆盖为预设，再使用 `sethonor` 调整。旧版奖励池超过 180 格的物品仍保留在世界数据中；如果玩家旧奖励存档超过 180 格的部分含有物品，升级后暂不打开该存档，以免丢失物品，需由管理员先处理旧存档。
 
 - 原版箱子界面用于抽奖和管理员奖励模板编辑。
 - `/tyj-reward rednote`、`admin set`、`admin enable [true|false]`、`admin preset`、`admin clean`、`admin reset <target>` 和 `admin view <playerId>`。
@@ -46,7 +46,7 @@ $env:GRADLE_USER_HOME = 'D:\ENV\gradle-cache'
 .\gradlew.bat build --offline --no-daemon --project-cache-dir 'D:\ENV\gradle-project-cache\time-reward'
 ```
 
-产物：`build/libs/time_reward-1.20.1-forge-0.1.13.jar`。
+产物：`build/libs/time_reward-1.20.1-forge-0.1.14.jar`。
 
 0.1.7 将抽奖次数调整为 1 级有 1 次，每升一级累计 0.5 次，最多 20 次。
 

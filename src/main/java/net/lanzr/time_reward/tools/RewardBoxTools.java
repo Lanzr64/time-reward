@@ -32,30 +32,23 @@ public class RewardBoxTools {
         add(items, 1, Items.DIAMOND_HELMET, Items.DIAMOND_CHESTPLATE,
                 Items.DIAMOND_LEGGINGS, Items.DIAMOND_BOOTS, Items.DIAMOND_SWORD,
                 Items.DIAMOND_PICKAXE, Items.DIAMOND_AXE, Items.DIAMOND_SHOVEL, Items.DIAMOND_HOE);
-        add(items, 8, Items.ANCIENT_DEBRIS, Items.NETHERITE_SCRAP);
-        add(items, 2, Items.NETHERITE_INGOT);
-        add(items, 1, Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE,
-                Items.SENTRY_ARMOR_TRIM_SMITHING_TEMPLATE, Items.DUNE_ARMOR_TRIM_SMITHING_TEMPLATE,
-                Items.COAST_ARMOR_TRIM_SMITHING_TEMPLATE, Items.WILD_ARMOR_TRIM_SMITHING_TEMPLATE,
-                Items.WARD_ARMOR_TRIM_SMITHING_TEMPLATE, Items.EYE_ARMOR_TRIM_SMITHING_TEMPLATE,
-                Items.VEX_ARMOR_TRIM_SMITHING_TEMPLATE, Items.TIDE_ARMOR_TRIM_SMITHING_TEMPLATE,
-                Items.SNOUT_ARMOR_TRIM_SMITHING_TEMPLATE, Items.RIB_ARMOR_TRIM_SMITHING_TEMPLATE,
-                Items.SPIRE_ARMOR_TRIM_SMITHING_TEMPLATE, Items.WAYFINDER_ARMOR_TRIM_SMITHING_TEMPLATE,
-                Items.SHAPER_ARMOR_TRIM_SMITHING_TEMPLATE, Items.SILENCE_ARMOR_TRIM_SMITHING_TEMPLATE,
-                Items.RAISER_ARMOR_TRIM_SMITHING_TEMPLATE, Items.HOST_ARMOR_TRIM_SMITHING_TEMPLATE);
+        add(items, 64, Items.ANCIENT_DEBRIS, Items.NETHERITE_SCRAP, Items.NETHERITE_INGOT);
+        add(items, 1, Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE);
 
-        add(items, 16, Items.DIAMOND, Items.EMERALD, Items.IRON_INGOT, Items.GOLD_INGOT,
+        add(items, 64, Items.DIAMOND, Items.EMERALD, Items.IRON_INGOT, Items.GOLD_INGOT,
                 Items.COPPER_INGOT, Items.REDSTONE, Items.LAPIS_LAZULI, Items.QUARTZ,
-                Items.AMETHYST_SHARD, Items.PRISMARINE_SHARD, Items.ENDER_PEARL,
-                Items.BLAZE_ROD, Items.GUNPOWDER, Items.LEATHER, Items.STRING);
+                Items.AMETHYST_SHARD, Items.PRISMARINE_SHARD);
+        add(items, 16, Items.ENDER_PEARL, Items.BLAZE_ROD, Items.GUNPOWDER, Items.LEATHER, Items.STRING);
+        add(items, 64, Items.SUGAR_CANE, Items.SLIME_BALL);
         add(items, 32, Items.OAK_LOG, Items.SPRUCE_LOG, Items.COBBLESTONE,
-                Items.GLASS, Items.TORCH, Items.ARROW, Items.FIREWORK_ROCKET);
+                Items.GLASS, Items.TORCH, Items.ARROW);
+        add(items, 16, Items.BOOKSHELF);
         add(items, 1, Items.SHIELD, Items.BOW, Items.CROSSBOW, Items.FISHING_ROD,
                 Items.SHEARS, Items.FLINT_AND_STEEL, Items.BUCKET, Items.WATER_BUCKET,
                 Items.LAVA_BUCKET, Items.MILK_BUCKET, Items.COMPASS, Items.CLOCK,
                 Items.SADDLE, Items.NAME_TAG, Items.LEAD, Items.ENDER_CHEST,
                 Items.CRAFTING_TABLE, Items.FURNACE, Items.ANVIL, Items.SMITHING_TABLE,
-                Items.ENCHANTING_TABLE, Items.BOOKSHELF, Items.WHITE_BED, Items.TOTEM_OF_UNDYING);
+                Items.ENCHANTING_TABLE, Items.WHITE_BED, Items.TOTEM_OF_UNDYING);
         if (items.size() > template.getContainerSize()) throw new IllegalStateException("Honor preset exceeds capacity");
         template.clearContent();
         for (int slot = 0; slot < items.size(); slot++) template.setItem(slot, items.get(slot));
