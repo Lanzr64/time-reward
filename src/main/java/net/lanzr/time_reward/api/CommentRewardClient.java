@@ -30,7 +30,7 @@ public final class CommentRewardClient {
             return CompletableFuture.failedFuture(new IllegalStateException("MCBE_SERVER_TOKEN is missing"));
         }
         try {
-            return requestLevel(backendUrls().iterator(), playerId, token.strip()).thenApply(response -> {
+            return request(backendUrls().iterator(), "/comment-rewards/bridge/" + playerId, token.strip()).thenApply(response -> {
                 if (response.statusCode() == 404) {
                     return 0;
                 }
@@ -41,6 +41,24 @@ public final class CommentRewardClient {
             });
         } catch (IllegalArgumentException invalidConfiguration) {
             return CompletableFuture.failedFuture(new IllegalStateException("Invalid comment reward API configuration"));
+        }
+    }
+
+    public static CompletableFuture<Boolean> fetchHonorBinding(UUID playerId) {
+        String token = System.getenv("MCBE_SERVER_TOKEN");
+        if (token == null || token.isBlank()) {
+            return CompletableFuture.failedFuture(new IllegalStateException("MCBE_SERVER_TOKEN is missing"));
+        }
+        try {
+            return request(backendUrls().iterator(), "/minecraft-binding/bridge/" + playerId, token.strip()).thenApply(response -> {
+                if (response.statusCode() == 404) return false;
+                if (response.statusCode() != 200) {
+                    throw new IllegalStateException("Minecraft binding API returned HTTP " + response.statusCode());
+                }
+                return JsonParser.parseString(response.body()).getAsJsonObject().get("bound").getAsBoolean();
+            });
+        } catch (IllegalArgumentException invalidConfiguration) {
+            return CompletableFuture.failedFuture(new IllegalStateException("Invalid Minecraft binding API configuration"));
         }
     }
 
@@ -58,9 +76,9 @@ public final class CommentRewardClient {
         return hosts.stream().map(candidate -> "http://" + candidate + ":8080").toList();
     }
 
-    private static CompletableFuture<HttpResponse<String>> requestLevel(
-            Iterator<String> backends, UUID playerId, String token) {
-        URI uri = URI.create(backends.next() + "/comment-rewards/bridge/" + playerId);
+    private static CompletableFuture<HttpResponse<String>> request(
+            Iterator<String> backends, String path, String token) {
+        URI uri = URI.create(backends.next() + path);
         HttpRequest request = HttpRequest.newBuilder(uri)
                 .timeout(Duration.ofSeconds(4))
                 .header("Authorization", "Bearer " + token)
@@ -69,7 +87,7 @@ public final class CommentRewardClient {
         return CLIENT.sendAsync(request, HttpResponse.BodyHandlers.ofString()).exceptionallyCompose(error -> {
             Throwable cause = error instanceof CompletionException ? error.getCause() : error;
             if (cause instanceof IOException && backends.hasNext()) {
-                return requestLevel(backends, playerId, token);
+                return request(backends, path, token);
             }
             return CompletableFuture.failedFuture(error);
         });

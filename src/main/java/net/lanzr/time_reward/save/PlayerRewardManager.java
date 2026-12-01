@@ -2,6 +2,7 @@ package net.lanzr.time_reward.save;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
@@ -44,8 +45,7 @@ public class PlayerRewardManager {
             Files.createDirectories(playerRewardsPath, new FileAttribute[0]);
         }
         catch (IOException e) {
-            System.err.println("[PlayerRewardManager] Cannot create directory: " + String.valueOf(playerRewardsPath));
-            e.printStackTrace();
+            throw new UncheckedIOException("Cannot create reward directory", e);
         }
         Path file = playerRewardsPath.resolve(playerUuid.toString() + ".dat");
         Object object = FILE_LOCK;
@@ -57,8 +57,11 @@ public class PlayerRewardManager {
                     fileSize = Files.size(file);
                 }
                 catch (IOException iOException) {
-                    // empty catch block
+                    throw new UncheckedIOException("Cannot inspect reward data", iOException);
                 }
+            }
+            if (fileExists && fileSize == 0L) {
+                throw new IllegalStateException("Reward data file is empty: " + file);
             }
             System.out.println("[PlayerRewardManager] loadOrCreate: file=" + String.valueOf(file) + " exists=" + fileExists + " size=" + fileSize + " expectedSize=" + expectedSize);
             if (fileExists && fileSize > 0L) {
@@ -67,6 +70,9 @@ public class PlayerRewardManager {
                     ListTag loadedList = data.getList(TAG_ITEMS, 10);
                     int savedContainerSize = data.getInt(TAG_CONTAINER_SIZE);
                     int savedLevel = data.getInt(TAG_LEVEL);
+                    if (savedContainerSize <= 0 || savedContainerSize > 10000) {
+                        throw new IllegalStateException("Invalid reward container size in " + file);
+                    }
                     System.out.println("[PlayerRewardManager] loadOrCreate: loaded " + loadedList.size() + " slot entries, savedSize=" + savedContainerSize + " expectedSize=" + expectedSize + " level=" + savedLevel);
                     if (savedContainerSize < expectedSize) {
                         int currentLevel = Math.min(expectedSize / 10, 60);
@@ -105,8 +111,7 @@ public class PlayerRewardManager {
                     return container;
                 }
                 catch (IOException e) {
-                    System.err.println("[PlayerRewardManager] WARN: Read error for " + String.valueOf(playerUuid) + ", recreating from admin pool");
-                    e.printStackTrace();
+                    throw new UncheckedIOException("Cannot read reward data for " + playerUuid, e);
                 }
             }
         }
@@ -157,8 +162,7 @@ public class PlayerRewardManager {
                 System.out.println("[PlayerRewardManager] Saved reward data for " + String.valueOf(playerUuid) + " (size=" + container.getContainerSize() + ", level=" + saveLevel + ")");
             }
             catch (IOException e) {
-                System.err.println("[PlayerRewardManager] ERROR saving reward data for " + String.valueOf(playerUuid));
-                e.printStackTrace();
+                throw new UncheckedIOException("Cannot save reward data for " + playerUuid, e);
             }
         }
     }

@@ -38,12 +38,14 @@ import org.jetbrains.annotations.Nullable;
 
 public class RewardCommand {
     private static final Set<ServerPlayer> PENDING_REWARD_LOOKUPS = ConcurrentHashMap.newKeySet();
+    private static final Set<ServerPlayer> PENDING_HONOR_LOOKUPS = ConcurrentHashMap.newKeySet();
 
     public static void register(RegisterCommandsEvent event) {
         CommandDispatcher<CommandSourceStack> dispatcher = event.getDispatcher();
         LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal("tyj-reward")
                 .executes(ctx -> cb_showURL(ctx.getSource().getPlayer()));
         root.then(Commands.literal("rednote").executes(ctx -> cb_rednote(ctx.getSource())));
+        root.then(Commands.literal("honor").executes(ctx -> cb_honor(ctx.getSource())));
 
         LiteralArgumentBuilder<CommandSourceStack> admin = Commands.literal("admin")
                 .requires(source -> source.hasPermission(4));
@@ -138,6 +140,78 @@ public class RewardCommand {
             });
         });
         return 1;
+    }
+
+    private static int cb_honor(CommandSourceStack source) throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        if (!canOpenHonor(source, player)) return 0;
+        if (!PENDING_HONOR_LOOKUPS.add(player)) {
+            source.sendFailure(Component.literal("正在查询正版绑定状态，请稍候。"));
+            return 0;
+        }
+        var server = source.getServer();
+        UUID playerId = player.getUUID();
+        CommentRewardClient.fetchHonorBinding(playerId).whenComplete((bound, error) -> {
+            if (!server.isRunning()) {
+                PENDING_HONOR_LOOKUPS.remove(player);
+                return;
+            }
+            server.execute(() -> {
+                PENDING_HONOR_LOOKUPS.remove(player);
+                if (server.getPlayerList().getPlayer(playerId) != player || !canOpenHonor(source, player)) return;
+                if (error != null) {
+                    TimeReward.LOGGER.warn("Failed to query Minecraft binding for {}", playerId, error);
+                    source.sendFailure(Component.literal("暂时无法查询正版绑定状态，请稍后重试。"));
+                    return;
+                }
+                if (!bound) {
+                    source.sendFailure(Component.literal("请先在网站设置中为主账号绑定 Minecraft 正版账号。"));
+                    return;
+                }
+                openHonor(source, player);
+            });
+        });
+        return 1;
+    }
+
+    private static boolean canOpenHonor(CommandSourceStack source, ServerPlayer player) {
+        if (!player.isAlive()) {
+            source.sendFailure(Component.literal("请复活后再领取正版奖励。"));
+            return false;
+        }
+        if (player.containerMenu instanceof PaginationContainer || player.containerMenu instanceof RednoteMenu) {
+            source.sendFailure(Component.literal("请先关闭当前奖励界面。"));
+            return false;
+        }
+        return true;
+    }
+
+    private static void openHonor(CommandSourceStack source, ServerPlayer player) {
+        SimpleContainer template = LZSavedData.getRewardBox();
+        boolean hasRewards = false;
+        for (int slot = 0; slot < template.getContainerSize(); slot++) {
+            if (!template.getItem(slot).isEmpty()) { hasRewards = true; break; }
+        }
+        if (!hasRewards && PlayerRewardManager.loadExisting(player.getUUID()).isEmpty()) {
+            source.sendFailure(Component.literal("奖励模板为空，请联系管理员设置。"));
+            return;
+        }
+        UUID playerId = player.getUUID();
+        SimpleContainer rewards;
+        try {
+            rewards = PlayerRewardManager.loadOrCreate(playerId, template.getContainerSize(), template);
+        } catch (RuntimeException error) {
+            TimeReward.LOGGER.error("Failed to load honor rewards for {}", playerId, error);
+            source.sendFailure(Component.literal("无法读取或保存奖励存档，请联系管理员。"));
+            return;
+        }
+        if (player.openMenu(new SimpleMenuProvider((id, inventory, opener) -> {
+            PaginationContainer menu = new PaginationContainer(id, inventory, rewards);
+            menu.setSaveCallback(() -> PlayerRewardManager.save(playerId, rewards));
+            return menu;
+        }, Component.literal("正版奖励"))).isEmpty()) {
+            source.sendFailure(Component.literal("未能打开正版奖励，请重试。"));
+        }
     }
 
     private static boolean canOpenRednote(CommandSourceStack source, ServerPlayer player) {

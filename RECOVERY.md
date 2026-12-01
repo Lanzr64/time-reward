@@ -10,6 +10,8 @@
 
 ## 当前功能
 
+`/tyj-reward honor` 每次执行时向 mcbe 查询当前游戏 UUID 是否绑定正版，未绑定、查询失败或使用小号均不可领取。绑定使用网站主账号 UUID；无论使用网站启动器还是正版启动器登录，只要游戏内 UUID 是绑定的主账号即可。该命令打开 `admin set` 的完整 900 格模板，不按评论等级限制，沿用以前 `get` 命令的玩家奖励存档及已领取槽位，首次打开时复制模板，之后不会因模板修改重置已领取的物品。该奖励不受 `admin enable` 的评论抽奖开关影响。`admin reset` 仍会重置旧奖励存档，包括正版奖励领取记录。资格由 `MCBE_SERVER_TOKEN` 保护的 `/minecraft-binding/bridge/:uuid` 实时检查，后端不可用时不能打开。
+
 - 原版箱子界面用于抽奖和管理员奖励模板编辑。
 - `/tyj-reward rednote`、`admin set`、`admin enable [true|false]`、`admin preset`、`admin clean`、`admin reset <target>` 和 `admin view <playerId>`。
 - 评论记录每满 30 天提升一级。奖励模板有 900 格，编辑界面每页 45 格，共 20 页。旧存档的物品保留在原槽位，新槽位初始为空。
@@ -42,7 +44,7 @@ $env:GRADLE_USER_HOME = 'D:\ENV\gradle-cache'
 .\gradlew.bat build --offline --no-daemon --project-cache-dir 'D:\ENV\gradle-project-cache\time-reward'
 ```
 
-产物：`build/libs/time_reward-1.20.1-forge-0.1.10.jar`。
+产物：`build/libs/time_reward-1.20.1-forge-0.1.11.jar`。
 
 0.1.7 将抽奖次数调整为 1 级有 1 次，每升一级累计 0.5 次，最多 20 次。
 

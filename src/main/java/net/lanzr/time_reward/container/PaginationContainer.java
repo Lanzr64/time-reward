@@ -151,11 +151,12 @@ extends AbstractContainerMenu {
                 return;
             }
             this.doClick(slotId, dragType, clickType, player);
-            if (this.saveCallback != null && slotId < 54) {
+            if (this.saveCallback != null) {
                 this.saveCallback.run();
             }
         } else if (slotId == -999 && !this.readOnly) {
             this.doClick(slotId, dragType, clickType, player);
+            if (this.saveCallback != null) this.saveCallback.run();
         }
     }
 
