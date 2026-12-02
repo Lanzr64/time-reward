@@ -1,6 +1,8 @@
 package net.lanzr.time_reward;
 import net.lanzr.time_reward.api.PlayerCommentTools;
 import net.lanzr.time_reward.api.RewardTag;
+import net.lanzr.time_reward.container.RednoteMenu;
+import net.lanzr.time_reward.inventory.BackpackContainer;
 import net.lanzr.time_reward.network.BackpackCarriedUpdatePayload;
 import net.lanzr.time_reward.network.BackpackClickPayload;
 import net.lanzr.time_reward.network.BackpackClosePayload;
@@ -125,6 +127,7 @@ public class TimeReward
         if (!world.isClientSide) {
             LZSavedData worldData = world.getDataStorage().computeIfAbsent(LZSavedData.FACTORY, LZSavedData.SAVE_DATA_NAME);
             LZSavedData.setInstance(worldData);
+            worldData.initializeHonorPreset(world.registryAccess());
             PlayerRewardManager.initPath(world);
         }
         PlayerCommentTools.init();
@@ -132,7 +135,7 @@ public class TimeReward
     @SubscribeEvent
     public void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
-        if(LZSavedData.SET_DONE) {
+        if (LZSavedData.INSTANCE.isRednoteEnabled()) {
             RewardTag rewardTag = new RewardTag(player);
             int playerLevel = rewardTag.getLevel();
             if(playerLevel < 0 ) {
@@ -144,5 +147,12 @@ public class TimeReward
             }
         }
 
+    }
+    @SubscribeEvent
+    public void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player
+                && (player.containerMenu instanceof RednoteMenu || player.containerMenu instanceof BackpackContainer)) {
+            player.doCloseContainer();
+        }
     }
 }

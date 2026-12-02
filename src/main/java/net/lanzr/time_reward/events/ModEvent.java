@@ -2,13 +2,17 @@ package net.lanzr.time_reward.events;
 
 import net.lanzr.time_reward.TimeReward;
 import net.lanzr.time_reward.commands.RewardCommand;
+import net.lanzr.time_reward.inventory.BackpackContainer;
+import net.lanzr.time_reward.server.BackpackContainerManager;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerContainerEvent;
 
 @EventBusSubscriber(modid = TimeReward.MODID, bus = EventBusSubscriber.Bus.GAME)
 public class ModEvent {
@@ -31,4 +35,10 @@ public class ModEvent {
         RewardCommand.register(event);
     }
 
+    @SubscribeEvent
+    public static void onContainerClosed(PlayerContainerEvent.Close event) {
+        if (event.getEntity() instanceof ServerPlayer player && event.getContainer() instanceof BackpackContainer backpack) {
+            BackpackContainerManager.getInstance().forgetContainer(player.getUUID(), backpack);
+        }
+    }
 }

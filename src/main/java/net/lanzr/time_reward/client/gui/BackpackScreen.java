@@ -5,7 +5,6 @@ import net.lanzr.time_reward.TimeReward;
 import net.lanzr.time_reward.inventory.BackpackContainer;
 import net.lanzr.time_reward.network.ScrollChangePayload;
 import net.lanzr.time_reward.network.SortPayload;
-import net.lanzr.time_reward.network.BackpackClosePayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -489,12 +488,6 @@ public class BackpackScreen extends AbstractContainerScreen<BackpackContainer> {
     @Override
     public boolean isPauseScreen() {
         return false;
-    }
-
-    @Override
-    public void onClose() {
-        PacketDistributor.sendToServer(new BackpackClosePayload(menu.containerId));
-        super.onClose();
     }
 
     // ======================== Inner Class: BackpackScrollPanel ========================

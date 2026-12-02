@@ -55,6 +55,7 @@ public class PaginationContainer extends AbstractContainerMenu {
     /** 后端数据容器（任意 Container 实现） */
     private final Container container;
     private final Inventory playerInventory;
+    private final boolean readOnly;
 
     private final int containerSize;
     private final int maxPages;
@@ -80,7 +81,12 @@ public class PaginationContainer extends AbstractContainerMenu {
      * @param container 任意容器实现（LargeInventory、玩家背包、箱子等）
      */
     public PaginationContainer(int id, Inventory playerInventory, Container container) {
+        this(id, playerInventory, container, false);
+    }
+
+    public PaginationContainer(int id, Inventory playerInventory, Container container, boolean readOnly) {
         super(MenuType.GENERIC_9x6, id);
+        this.readOnly = readOnly;
         this.container = container;
         this.playerInventory = playerInventory;
         this.containerSize = container.getContainerSize();
@@ -151,9 +157,9 @@ public class PaginationContainer extends AbstractContainerMenu {
             addSlot(new BlockSlot(8 + col * 18, navPosY));
         }
         // Col 4: 页码显示
-        addSlot(new IndexSlot(8 + 8 * 18, navPosY));
+        addSlot(new IndexSlot(8 + 4 * 18, navPosY));
         // Col 5-7: 装饰块
-        for (int col = 1; col < 4; col++) {
+        for (int col = 5; col < 8; col++) {
             addSlot(new BlockSlot(8 + col * 18, navPosY));
         }
         // Col 8: 下一页
@@ -207,16 +213,13 @@ public class PaginationContainer extends AbstractContainerMenu {
                 }
                 return;
             }
-            doClick(slotId, dragType, clickType, player);
+        }
 
-            // Auto-save container after any interaction with container slots
-            if (saveCallback != null && slotId < PLAYER_INV_START) {
+        if (!readOnly && (slotId == -999 || (slotId >= 0 && slotId < slots.size()))) {
+            doClick(slotId, dragType, clickType, player);
+            if (saveCallback != null) {
                 saveCallback.run();
             }
-        } else {
-           if (slotId == -999) {
-               doClick(slotId, dragType, clickType, player);
-           }
         }
     }
     @Override
@@ -482,6 +485,9 @@ public class PaginationContainer extends AbstractContainerMenu {
 
     @Override
     public ItemStack quickMoveStack(Player player, int slotIndex) {
+        if (readOnly) {
+            return ItemStack.EMPTY;
+        }
         if (slotIndex == NAV_PREV_CONTAINER_SLOT || slotIndex == NAV_NEXT_CONTAINER_SLOT) {
             return ItemStack.EMPTY;
         }

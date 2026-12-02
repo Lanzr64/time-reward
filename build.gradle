@@ -172,14 +172,3 @@ idea {
         downloadJavadoc = true
     }
 }
-// 构建完成后导出 JAR 到指定路径
-tasks.register('exportJar', Copy) {
-    dependsOn 'jar'
-    from jar.archiveFile
-    into 'D:/lz_workplace/java/lzProject/output'
-}
-
-tasks.named('build').configure {
-    dependsOn 'exportJar'
-}
-

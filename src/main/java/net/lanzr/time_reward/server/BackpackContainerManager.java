@@ -258,6 +258,10 @@ public final class BackpackContainerManager {
         return openContainers.containsKey(playerUUID);
     }
 
+    public void forgetContainer(UUID playerUUID, BackpackContainer container) {
+        openContainers.remove(playerUUID, container);
+    }
+
     // ========== 内部辅助方法 ==========
 
     /**

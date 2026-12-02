@@ -3,6 +3,8 @@ package net.lanzr.time_reward.network;
 import net.lanzr.time_reward.TimeReward;
 import net.lanzr.time_reward.api.CommentInfo;
 import net.lanzr.time_reward.api.PlayerCommentTools;
+import net.lanzr.time_reward.container.PaginationContainer;
+import net.lanzr.time_reward.container.RednoteMenu;
 import net.lanzr.time_reward.inventory.BackpackContainer;
 import net.lanzr.time_reward.network.BackpackCarriedUpdatePayload;
 import net.lanzr.time_reward.network.BackpackClickPayload;
@@ -11,6 +13,7 @@ import net.lanzr.time_reward.save.LZSavedData;
 import net.lanzr.time_reward.save.PlayerRewardManager;
 import net.lanzr.time_reward.server.BackpackContainerManager;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.inventory.ClickType;
@@ -41,7 +44,10 @@ public final class ServerPayloadHandler {
             if (!(ctx.player() instanceof ServerPlayer player)) return;
 
             // 检查奖励是否已启用（需管理员执行 /tyj-reward admin enable）
-            if (!LZSavedData.SET_DONE) return;
+            if (!LZSavedData.INSTANCE.isRednoteEnabled() || !player.isAlive()) return;
+            if (player.containerMenu instanceof BackpackContainer
+                    || player.containerMenu instanceof PaginationContainer
+                    || player.containerMenu instanceof RednoteMenu) return;
 
             // 从玩家评论获取当前奖励等级（与/tyj-reward get相同）
             CommentInfo commentInfo = new CommentInfo();
@@ -53,12 +59,21 @@ public final class ServerPayloadHandler {
 
             // 使用当前等级和存储等级中的较高者作为容器大小
             int effectiveLevel = Math.max(currentLevel, storedLevel);
-            int expectedSlots = Math.min(effectiveLevel * LZSavedData.SLOTS_PER_LEVEL, LZSavedData.CONTAINER_SIZE);
+            int expectedSlots = Math.min(effectiveLevel, LZSavedData.CONTAINER_SIZE / LZSavedData.SLOTS_PER_LEVEL)
+                    * LZSavedData.SLOTS_PER_LEVEL;
 
             HolderLookup.Provider lookup = player.serverLevel().registryAccess();
-            SimpleContainer container = PlayerRewardManager.loadOrCreate(
-                    playerUUID, expectedSlots, LZSavedData.getRewardBox(), lookup
-            );
+            SimpleContainer container;
+            try {
+                container = PlayerRewardManager.loadOrCreate(playerUUID, expectedSlots, LZSavedData.getRewardBox(), lookup);
+            } catch (RuntimeException error) {
+                TimeReward.LOGGER.error("Failed to load backpack rewards for {}", playerUUID, error);
+                player.sendSystemMessage(Component.literal("无法读取或保存奖励存档，请联系管理员。"));
+                return;
+            }
+            if (player.containerMenu != player.inventoryMenu) {
+                player.closeContainer();
+            }
 
             final int saveLevel = effectiveLevel;
 
@@ -166,7 +181,9 @@ public final class ServerPayloadHandler {
     public static void handleBackpackClose(BackpackClosePayload data, IPayloadContext ctx) {
         ctx.enqueueWork(() -> {
             if (!(ctx.player() instanceof ServerPlayer player)) return;
-            BackpackContainerManager.getInstance().closeContainer(player.getUUID());
+            if (player.containerMenu instanceof BackpackContainer backpack && backpack.containerId == data.containerId()) {
+                player.doCloseContainer();
+            }
         });
     }
 }
